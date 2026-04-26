@@ -1,0 +1,11 @@
+import { Router } from 'express';
+import { login, getMe } from '../controllers/auth.controller';
+import { authenticate } from '../middlewares/auth.middleware';
+import { loginRateLimiter } from '../middlewares/rateLimiter.middleware';
+
+const router = Router();
+
+router.post('/login', loginRateLimiter, login);
+router.get('/me', authenticate, getMe);
+
+export default router;

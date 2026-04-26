@@ -1,0 +1,137 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  GERENTE
+  VENDEDOR
+}
+
+enum PaymentMethod {
+  PIX
+  CARTAO
+  DINHEIRO
+  BOLETO
+}
+
+enum SaleStatus {
+  PENDENTE
+  CONCLUIDA
+  CANCELADA
+}
+
+model User {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  nome      String
+  email     String   @unique
+  senha     String
+  role      Role     @default(VENDEDOR)
+  ativo     Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sales     Sale[]
+  auditLogs AuditLog[]
+
+  @@map("users")
+}
+
+model Category {
+  id        String    @id @default(auto()) @map("_id") @db.ObjectId
+  nome      String    @unique
+  createdAt DateTime  @default(now())
+
+  products  Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id            String   @id @default(auto()) @map("_id") @db.ObjectId
+  nome          String
+  descricao     String?
+  preco         Float
+  custo         Float
+  quantidade    Int      @default(0)
+  estoqueMinimo Int      @default(5)
+  sku           String   @unique
+  codigoBarras  String?  @unique
+  imagem        String?
+  ativo         Boolean  @default(true)
+  categoryId    String   @db.ObjectId
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  category  Category   @relation(fields: [categoryId], references: [id])
+  saleItems SaleItem[]
+
+  @@map("products")
+}
+
+model Client {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  nome      String
+  telefone  String?
+  email     String?  @unique
+  cpfCnpj   String?  @unique
+  endereco  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  sales Sale[]
+
+  @@map("clients")
+}
+
+model Sale {
+  id              String        @id @default(auto()) @map("_id") @db.ObjectId
+  clientId        String?       @db.ObjectId
+  userId          String        @db.ObjectId
+  total           Float
+  desconto        Float         @default(0)
+  metodoPagamento PaymentMethod
+  status          SaleStatus    @default(CONCLUIDA)
+  observacao      String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  client Client?    @relation(fields: [clientId], references: [id])
+  user   User       @relation(fields: [userId], references: [id])
+  items  SaleItem[]
+
+  @@map("sales")
+}
+
+model SaleItem {
+  id         String @id @default(auto()) @map("_id") @db.ObjectId
+  saleId     String @db.ObjectId
+  productId  String @db.ObjectId
+  quantidade Int
+  preco      Float
+  subtotal   Float
+
+  sale    Sale    @relation(fields: [saleId], references: [id])
+  product Product @relation(fields: [productId], references: [id])
+
+  @@map("sale_items")
+}
+
+model AuditLog {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId    String   @db.ObjectId
+  action    String
+  entity    String
+  entityId  String?
+  details   Json?
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("audit_logs")
+}
